@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Glacier-Floe Commutator</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Background / Main Game Canvas -->
+    <canvas id="gameCanvas" aria-label="Glacier-Floe Commutator Game Canvas"></canvas>
+
+    <!-- Top Gameplay HUD (visible during PLAYING / PAUSED) -->
+    <header id="hud" class="hud hidden">
+      <div class="hud-left">
+        <div class="hud-brand">
+          <span class="brand-bolt">⚡</span>
+          <div class="brand-text">
+            <span class="game-title-mini">GLACIER-FLOE COMMUTATOR</span>
+            <span id="hudLevelLabel" class="level-badge">LVL 1 · Basic Alignment</span>
+          </div>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-meta">
+            <span id="hudProgressLabel">FJORD PROGRESS</span>
+            <span id="hudProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="hudProgressFill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <!-- Battery A & B -->
+        <div class="battery-group">
+          <div class="battery-card" id="batteryACard">
+            <div class="battery-header">
+              <span class="bat-name">BAT A <small>(DRIVE)</small></span>
+              <span id="hudBatAPct" class="bat-pct">100%</span>
+            </div>
+            <div class="battery-bar">
+              <div id="hudBatAFill" class="battery-fill bat-a"></div>
+            </div>
+          </div>
+
+          <div class="battery-card" id="batteryBCard">
+            <div class="battery-header">
+              <span class="bat-name">BAT B <small>(ROTOR)</small></span>
+              <span id="hudBatBPct" class="bat-pct">100%</span>
+            </div>
+            <div class="battery-bar">
+              <div id="hudBatBFill" class="battery-fill bat-b"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rotor Speed & DC Connection -->
+        <div class="telemetry-group">
+          <div class="telemetry-pill">
+            <span class="tele-label">ROTOR</span>
+            <span id="hudRotorSpeed" class="tele-val">0 RPM</span>
+          </div>
+          <div id="hudDcStatus" class="dc-pill connected">
+            <span class="dc-dot"></span>
+            <span id="hudDcText">DC CONNECTED</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="hudScore" class="stat-val">0</span>
+        </div>
+        <div class="stat-pill" id="timerPill">
+          <span class="stat-label">TIME</span>
+          <span id="hudTimer" class="stat-val">01:30</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">💎</span>
+          <span id="hudCrystals" class="stat-val">0</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btnHudSound" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+          <button id="btnHudRestart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+          <button id="btnHudPause" class="icon-btn" title="Pause (P)" aria-label="Pause Game">⏸</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tutorial / Live Hint Banner -->
+    <div id="hudHint" class="hud-hint hidden">
+      <span class="hint-icon">💡</span>
+      <span id="hudHintText">Use WASD or Arrow Keys to steer. Press E or click the brush when the phase shifts!</span>
+    </div>
+
+    <!-- Bottom Interactive Commutator & Action Bar (mouse + touch friendly) -->
+    <div id="commutatorBar" class="commutator-bar hidden">
+      <div id="rotorTargetsContainer" class="rotor-targets"></div>
+
+      <div class="action-buttons">
+        <button id="btnFlipBrush" class="action-btn flip-btn" title="Flip Brush Contact (E)">
+          <span class="act-key">E</span>
+          <span class="act-label">FLIP BRUSH</span>
+        </button>
+        <button id="btnSwitchTarget" class="action-btn switch-btn hidden" title="Switch Rotor Target (Q)">
+          <span class="act-key">Q</span>
+          <span class="act-label">SWITCH TARGET</span>
+        </button>
+        <button id="btnDash" class="action-btn dash-btn" title="High-Speed Dash (Space)">
+          <span class="act-key">SPACE</span>
+          <span class="act-label">DASH</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Touch Directional Pad -->
+    <div id="touchDpad" class="touch-dpad hidden" aria-label="Touch Movement Controls">
+      <button class="dpad-btn up" data-dir="up" aria-label="Move Up">▲</button>
+      <div class="dpad-mid">
+        <button class="dpad-btn left" data-dir="left" aria-label="Move Left">◀</button>
+        <button class="dpad-btn down" data-dir="down" aria-label="Move Down">▼</button>
+        <button class="dpad-btn right" data-dir="right" aria-label="Move Right">▶</button>
+      </div>
+    </div>
+
+    <!-- OVERLAY SCREENS -->
+    <!-- 1. Main Menu -->
+    <section id="screenMenu" class="overlay-screen">
+      <div class="menu-card hero-card">
+        <div class="hero-badge">ARCTIC ELECTRICAL ADVENTURE PUZZLE</div>
+        <h1 class="hero-title">GLACIER-FLOE<br /><span>COMMUTATOR</span></h1>
+        <p class="hero-subtitle">
+          Pilot your DC commutator craft through treacherous frozen fjords. Keep spinning rotors synchronized, manage dual batteries, and outmaneuver drifting icebergs.
+        </p>
+
+        <div class="menu-stats-strip">
+          <div class="mini-stat">
+            <span class="mini-label">COMPLETION</span>
+            <span id="menuCompletionPct" class="mini-val">0%</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">STARS</span>
+            <span id="menuTotalStars" class="mini-val">0 / 30 ★</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">LEVELS</span>
+            <span id="menuUnlockedCount" class="mini-val">1 / 10</span>
+          </div>
+        </div>
+
+        <div class="menu-btn-stack">
+          <button id="btnStartGame" class="btn btn-primary btn-lg">▶ START EXPEDITION</button>
+          <div class="menu-btn-row">
+            <button id="btnLevelSelect" class="btn btn-secondary">🗺 LEVEL SELECT</button>
+            <button id="btnTutorial" class="btn btn-secondary">⚡ HOW TO PLAY</button>
+          </div>
+          <button id="btnMenuSound" class="btn btn-ghost">🔊 SOUND: ON</button>
+        </div>
+
+        <div class="controls-strip">
+          <span><kbd>WASD</kbd>/<kbd>Arrows</kbd> Move</span>
+          <span><kbd>E</kbd> / Click Brush: Flip</span>
+          <span><kbd>Q</kbd> Switch Target</span>
+          <span><kbd>Space</kbd> Dash</span>
+          <span><kbd>P</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Level Select -->
+    <section id="screenLevels" class="overlay-screen hidden">
+      <div class="menu-card wide-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="screen-title">SELECT FJORD SECTOR</h2>
+            <p id="levelSelectSummary" class="screen-sub">Overall Progress: 0% · 0 / 30 Stars</p>
+          </div>
+          <button id="btnLevelsBack" class="btn btn-ghost">← BACK</button>
+        </div>
+
+        <div id="levelGrid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. Tutorial / How to Play -->
+    <section id="screenTutorial" class="overlay-screen hidden">
+      <div class="menu-card wide-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="screen-title">COMMUTATOR FIELD MANUAL</h2>
+            <p class="screen-sub">Master DC synchronization and Arctic survival</p>
+          </div>
+          <button id="btnTutorialBack" class="btn btn-ghost">← BACK</button>
+        </div>
+
+        <div class="tutorial-grid">
+          <div class="tut-box">
+            <div class="tut-icon">⚙️</div>
+            <h3>1. Maintain Continuous DC</h3>
+            <p>Your rotor spins continuously through shifting magnetic stator fields. When the glowing field polarity flips, press <kbd>E</kbd> (or click the rotor/brush button) to flip your brush contacts back into alignment! Misaligned brushes cut thrust and drain batteries faster.</p>
+          </div>
+          <div class="tut-box">
+            <div class="tut-icon">🔋</div>
+            <h3>2. Manage Dual Batteries</h3>
+            <p><strong>Battery A</strong> powers drive thrusters &amp; high-speed dashes. <strong>Battery B</strong> powers rotor excitation &amp; brush magnets. Collect <strong>Cyan</strong> (+A), <strong>Amber</strong> (+B), and <strong>Prismatic</strong> (+Both) energy crystals. If <em>both</em> reach 0%, power fails!</p>
+          </div>
+          <div class="tut-box">
+            <div class="tut-icon">💨</div>
+            <h3>3. High-Speed Dash &amp; Hazards</h3>
+            <p>Press <kbd>Space</kbd> (or click <strong>DASH</strong>) to burst past moving icebergs, rotating ice blades, and falling glacier shards—at extra Battery A cost. Collisions stun brush alignment and drain power.</p>
+          </div>
+          <div class="tut-box">
+            <div class="tut-icon">🎯</div>
+            <h3>4. Multi-Rotor &amp; Boss Targets</h3>
+            <p>In advanced fjords (Levels 4, 7, 9, 10), multiple rotors run simultaneously. Press <kbd>Q</kbd> to switch active target and <kbd>E</kbd> to flip—or simply <strong>click any rotor widget directly</strong> with your mouse!</p>
+          </div>
+        </div>
+
+        <div class="tut-footer">
+          <button id="btnTutorialPlay" class="btn btn-primary">▶ PLAY LEVEL 1</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Pause Menu -->
+    <section id="screenPause" class="overlay-screen hidden">
+      <div class="menu-card compact-card">
+        <h2 class="screen-title">EXPEDITION PAUSED</h2>
+        <p id="pauseLevelInfo" class="screen-sub">Level 1 · Basic Alignment</p>
+        <div class="menu-btn-stack">
+          <button id="btnResume" class="btn btn-primary">▶ RESUME</button>
+          <button id="btnPauseRestart" class="btn btn-secondary">↻ RESTART LEVEL</button>
+          <button id="btnPauseSound" class="btn btn-secondary">🔊 SOUND: ON</button>
+          <button id="btnPauseLevels" class="btn btn-ghost">🗺 LEVEL SELECT</button>
+          <button id="btnPauseMenu" class="btn btn-ghost">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Level Completed -->
+    <section id="screenComplete" class="overlay-screen hidden">
+      <div class="menu-card compact-card">
+        <div class="result-badge success">SECTOR CLEARED</div>
+        <h2 id="completeTitle" class="screen-title">LEVEL 1 COMPLETE!</h2>
+        <div id="completeStars" class="stars-row">★ ★ ★</div>
+
+        <div class="score-breakdown">
+          <div class="sb-row"><span>Base &amp; DC Uptime</span><strong id="compScoreBase">0</strong></div>
+          <div class="sb-row"><span>Time Bonus</span><strong id="compScoreTime">0</strong></div>
+          <div class="sb-row"><span>Energy Crystals</span><strong id="compScoreCrystals">0</strong></div>
+          <div class="sb-row total"><span>TOTAL SCORE</span><strong id="compScoreTotal">0</strong></div>
+        </div>
+
+        <div class="menu-btn-stack">
+          <button id="btnNextLevel" class="btn btn-primary">NEXT LEVEL ▶</button>
+          <div class="menu-btn-row">
+            <button id="btnCompRestart" class="btn btn-secondary">↻ REPLAY</button>
+            <button id="btnCompLevels" class="btn btn-secondary">🗺 LEVELS</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Game Over -->
+    <section id="screenGameOver" class="overlay-screen hidden">
+      <div class="menu-card compact-card">
+        <div class="result-badge danger">SYSTEM FAILURE</div>
+        <h2 class="screen-title">GAME OVER</h2>
+        <p id="gameOverReason" class="screen-sub">Both batteries depleted in the fjord.</p>
+
+        <div class="score-breakdown">
+          <div class="sb-row"><span>Sector Reached</span><strong id="goProgress">0%</strong></div>
+          <div class="sb-row"><span>Score</span><strong id="goScore">0</strong></div>
+        </div>
+
+        <div class="menu-btn-stack">
+          <button id="btnGoRestart" class="btn btn-primary">↻ INSTANT RESTART</button>
+          <div class="menu-btn-row">
+            <button id="btnGoLevels" class="btn btn-secondary">🗺 LEVELS</button>
+            <button id="btnGoMenu" class="btn btn-ghost">🏠 MENU</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Final Victory Screen -->
+    <section id="screenVictory" class="overlay-screen hidden">
+      <div class="menu-card hero-card">
+        <div class="result-badge success">CORE DYNAMO SYNCHRONIZED</div>
+        <h1 class="hero-title">ARCTIC EXPEDITION<br /><span>VICTORY!</span></h1>
+        <p class="hero-subtitle">
+          You tamed the Giant Glacier Commutator and restored continuous DC power across all 10 frozen fjord sectors!
+        </p>
+
+        <div id="victoryStars" class="stars-row">★ ★ ★</div>
+        <div class="menu-stats-strip">
+          <div class="mini-stat">
+            <span class="mini-label">FINAL SCORE</span>
+            <span id="vicScore" class="mini-val">0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">TOTAL STARS</span>
+            <span id="vicTotalStars" class="mini-val">30 / 30 ★</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">COMPLETION</span>
+            <span id="vicCompletion" class="mini-val">100%</span>
+          </div>
+        </div>
+
+        <div class="menu-btn-stack">
+          <button id="btnVicLevels" class="btn btn-primary">🗺 REPLAY ANY LEVEL</button>
+          <div class="menu-btn-row">
+            <button id="btnVicReplayBoss" class="btn btn-secondary">↻ REPLAY BOSS</button>
+            <button id="btnVicMenu" class="btn btn-ghost">🏠 MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modular Game Scripts (loaded sequentially for full file:// & server compatibility) -->
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
