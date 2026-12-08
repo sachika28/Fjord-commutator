@@ -342,18 +342,17 @@ html, body {
 /* ==================== BOTTOM COMMUTATOR BAR ==================== */
 .commutator-bar {
   position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 10px;
+  left: 14px;
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
+  gap: 9px;
+  padding: 6px 11px;
   background: var(--bg-panel);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-ice);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: 0 10px 28px rgba(0, 8, 20, 0.65);
 }
 
@@ -924,6 +923,8 @@ kbd {
     justify-content: space-between;
   }
   .commutator-bar {
+    left: 50%;
+    transform: translateX(-50%);
     width: calc(100% - 20px);
     flex-wrap: wrap;
     justify-content: center;

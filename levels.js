@@ -384,7 +384,7 @@
       boss: {
         x: 920,
         y: 320,
-        radius: 108,
+        radius: 88,
         chargeRatePerRotor: 2.55 // ~7.65%/s when all 3 synced -> ~14s of full sync, or ~22-35s realistic fight
       },
       icebergs: [

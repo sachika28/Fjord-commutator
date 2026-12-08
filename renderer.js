@@ -148,6 +148,10 @@
         this.drawParticles(ctx, state.particles || []);
         this.drawFloatingTexts(ctx, state.floatingTexts || []);
 
+        if (state.level.isBoss) {
+          this.drawBossLabel(ctx, state);
+        }
+
         ctx.restore();
       }
 
@@ -599,21 +603,22 @@
       ctx.translate(bx, by);
 
       // Outer Charge Progress Ring
+      const outerRingR = r + 20;
       ctx.beginPath();
-      ctx.arc(0, 0, r + 24, 0, Math.PI * 2);
+      ctx.arc(0, 0, outerRingR, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(56, 232, 255, 0.16)';
-      ctx.lineWidth = 10;
+      ctx.lineWidth = 8;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(0, 0, r + 24, -Math.PI / 2, -Math.PI / 2 + (charge / 100) * Math.PI * 2);
+      ctx.arc(0, 0, outerRingR, -Math.PI / 2, -Math.PI / 2 + (charge / 100) * Math.PI * 2);
       ctx.strokeStyle = '#38f2a8';
-      ctx.lineWidth = 10;
+      ctx.lineWidth = 8;
       ctx.lineCap = 'round';
       ctx.stroke();
 
       // Core Body
-      const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, r);
+      const coreGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, r);
       coreGrad.addColorStop(0, '#5ceeff');
       coreGrad.addColorStop(0.45, '#1b5f8c');
       coreGrad.addColorStop(1, '#082038');
@@ -631,9 +636,9 @@
       ctx.rotate(spinAngle);
       for (let i = 0; i < 6; i++) {
         ctx.beginPath();
-        ctx.arc(0, 0, r * 0.68, i * (Math.PI / 3), i * (Math.PI / 3) + 0.72);
+        ctx.arc(0, 0, r * 0.62, i * (Math.PI / 3), i * (Math.PI / 3) + 0.72);
         ctx.strokeStyle = i % 2 === 0 ? '#ffb84d' : '#38e8ff';
-        ctx.lineWidth = 12;
+        ctx.lineWidth = 10;
         ctx.stroke();
       }
       ctx.restore();
@@ -653,7 +658,7 @@
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(nx, ny, 15, 0, Math.PI * 2);
+        ctx.arc(nx, ny, 13, 0, Math.PI * 2);
         ctx.fillStyle = rot.aligned ? '#0f4f42' : '#4f1224';
         ctx.fill();
         ctx.strokeStyle = rot.aligned ? '#38f2a8' : '#ff5777';
@@ -661,20 +666,45 @@
         ctx.stroke();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px sans-serif';
+        ctx.font = 'bold 10.5px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`R${idx + 1}`, nx, ny);
       });
 
-      // Center Boss Text
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('CORE DYNAMO', 0, -6);
+      ctx.restore();
+    },
+
+    drawBossLabel(ctx, state) {
+      const boss = state.level.boss;
+      if (!boss) return;
+      const charge = Math.floor(state.bossCharge || 0);
+      const labelX = boss.x;
+      const labelY = boss.y - (boss.radius + 42);
+      const pillW = 168;
+      const pillH = 26;
+
+      ctx.save();
+      ctx.translate(labelX, labelY);
+
+      ctx.beginPath();
+      ctx.roundRect(-pillW / 2, -pillH / 2, pillW, pillH, 13);
+      ctx.fillStyle = 'rgba(5, 18, 34, 0.92)';
+      ctx.fill();
+      ctx.strokeStyle = charge > 0 ? 'rgba(56, 242, 168, 0.75)' : 'rgba(56, 232, 255, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      ctx.textBaseline = 'middle';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ecf8ff';
+      ctx.fillText('CORE DYNAMO', -pillW / 2 + 12, 0.5);
+
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'right';
       ctx.fillStyle = '#38f2a8';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(`${Math.floor(charge)}%`, 0, 14);
+      ctx.fillText(`${charge}%`, pillW / 2 - 12, 0.5);
 
       ctx.restore();
     },
@@ -779,13 +809,43 @@
     },
 
     drawRotorHudDials(ctx, state, time) {
-      // Draw crisp interactive Rotor Commutator Dials on bottom-right of canvas
-      // so players can clearly see rotor spin, polarity shifts, and click directly to flip!
+      // Dedicated bottom control strip below the playable fjord water so dials never overlap the boss core
+      const stripTop = 560;
+      const stripH = LOGICAL_H - stripTop;
+
+      ctx.save();
+      const stripGrad = ctx.createLinearGradient(0, stripTop, 0, LOGICAL_H);
+      stripGrad.addColorStop(0, 'rgba(5, 17, 34, 0.94)');
+      stripGrad.addColorStop(1, 'rgba(3, 10, 22, 0.98)');
+      ctx.fillStyle = stripGrad;
+      ctx.fillRect(0, stripTop, LOGICAL_W, stripH);
+
+      ctx.beginPath();
+      ctx.moveTo(0, stripTop);
+      ctx.lineTo(LOGICAL_W, stripTop);
+      ctx.strokeStyle = 'rgba(56, 232, 255, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
       const count = state.rotors.length;
-      const dialR = 34;
-      const spacing = 92;
-      const startX = LOGICAL_W - 58 - (count - 1) * spacing;
-      const dialY = LOGICAL_H - 122;
+      const dialR = 23;
+      const spacing = 78;
+      const startX = LOGICAL_W - 50 - (count - 1) * spacing;
+      const dialY = stripTop + 33; // 593, with plate reaching 564..622 and label at 630
+
+      // Subtle tray framing the rotor dials on the right side of the bottom strip
+      const trayLeft = startX - 42;
+      const trayW = LOGICAL_W - 12 - trayLeft;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(trayLeft, stripTop + 4, trayW, stripH - 8, 12);
+      ctx.fillStyle = 'rgba(9, 27, 48, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(110, 226, 255, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
 
       for (let i = 0; i < count; i++) {
         const rot = state.rotors[i];
@@ -793,27 +853,27 @@
         const dy = dialY;
         const isSelected = state.selectedRotor === i;
 
-        this.clickableRotors.push({ index: i, x: dx, y: dy, r: dialR + 10 });
+        this.clickableRotors.push({ index: i, x: dx, y: dy, r: dialR + 6 });
 
         ctx.save();
         ctx.translate(dx, dy);
 
         // Backdrop plate
         ctx.beginPath();
-        ctx.arc(0, 0, dialR + 10, 0, Math.PI * 2);
-        ctx.fillStyle = rot.aligned ? 'rgba(7, 25, 44, 0.86)' : 'rgba(65, 14, 28, 0.88)';
+        ctx.arc(0, 0, dialR + 6, 0, Math.PI * 2);
+        ctx.fillStyle = rot.aligned ? 'rgba(7, 25, 44, 0.9)' : 'rgba(65, 14, 28, 0.92)';
         ctx.fill();
         ctx.strokeStyle = isSelected ? '#38e8ff' : 'rgba(156, 238, 255, 0.35)';
-        ctx.lineWidth = isSelected ? 2.8 : 1.5;
+        ctx.lineWidth = isSelected ? 2.4 : 1.3;
         ctx.stroke();
 
         // Warning pulse ring when field shift is imminent (< 1.1s)
         if (rot.aligned && rot.shiftTimer < 1.1) {
           const pulse = 0.5 + 0.5 * Math.sin(time * 20);
           ctx.beginPath();
-          ctx.arc(0, 0, dialR + 6, 0, Math.PI * 2);
+          ctx.arc(0, 0, dialR + 4, 0, Math.PI * 2);
           ctx.strokeStyle = `rgba(255, 184, 77, ${0.45 + pulse * 0.55})`;
-          ctx.lineWidth = 2.5;
+          ctx.lineWidth = 2;
           ctx.stroke();
         }
 
@@ -822,49 +882,49 @@
         ctx.beginPath();
         ctx.arc(0, 0, dialR, -Math.PI * 0.42, Math.PI * 0.42);
         ctx.strokeStyle = fieldIsPos ? '#ffb84d' : '#38e8ff';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 4;
         ctx.stroke();
 
         ctx.beginPath();
         ctx.arc(0, 0, dialR, Math.PI * 0.58, Math.PI * 1.42);
         ctx.strokeStyle = fieldIsPos ? '#38e8ff' : '#ffb84d';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 4;
         ctx.stroke();
 
         // Spinning Split-Ring Rotor inside
         ctx.save();
         ctx.rotate(rot.angle);
         ctx.beginPath();
-        ctx.arc(0, 0, dialR - 11, 0, Math.PI - 0.25);
+        ctx.arc(0, 0, dialR - 8, 0, Math.PI - 0.25);
         ctx.strokeStyle = '#ffb84d';
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 5;
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(0, 0, dialR - 11, Math.PI, Math.PI * 2 - 0.25);
+        ctx.arc(0, 0, dialR - 8, Math.PI, Math.PI * 2 - 0.25);
         ctx.strokeStyle = '#38e8ff';
-        ctx.lineWidth = 7;
+        ctx.lineWidth = 5;
         ctx.stroke();
         ctx.restore();
 
         // Brush Contacts (left & right copper/cyan blocks reflecting brushPolarity!)
         const brushPosRight = rot.brushPolarity === 1;
         ctx.fillStyle = brushPosRight ? '#ffb84d' : '#38e8ff';
-        ctx.fillRect(dialR - 13, -6, 11, 12);
+        ctx.fillRect(dialR - 10, -5, 8, 10);
         ctx.fillStyle = brushPosRight ? '#38e8ff' : '#ffb84d';
-        ctx.fillRect(-dialR + 2, -6, 11, 12);
+        ctx.fillRect(-dialR + 2, -5, 8, 10);
 
         // Center Status Badge
         ctx.fillStyle = rot.aligned ? '#38f2a8' : '#ff6b8b';
-        ctx.font = 'bold 10px sans-serif';
+        ctx.font = 'bold 9px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(rot.aligned ? 'DC' : 'FLIP!', 0, 0);
+        ctx.fillText(rot.aligned ? 'DC' : 'FLIP!', 0, 0.5);
 
         // Label below
         ctx.fillStyle = '#ecf8ff';
         ctx.font = 'bold 10px sans-serif';
-        ctx.fillText(`R${i + 1}${isSelected ? ' ★' : ''}`, 0, dialR + 20);
+        ctx.fillText(`R${i + 1}${isSelected ? ' ★' : ''}`, 0, dialR + 14);
 
         ctx.restore();
       }
